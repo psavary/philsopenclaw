@@ -1,8 +1,11 @@
 {
   "name": "@openclaw/slack",
   "version": "2026.1.30",
-  "description": "OpenClaw Slack channel plugin",
+  "description": "OpenClaw Slack browser-based channel plugin",
   "type": "module",
+  "dependencies": {
+    "puppeteer": "^21.0.0"
+  },
   "devDependencies": {
     "openclaw": "workspace:*"
   },

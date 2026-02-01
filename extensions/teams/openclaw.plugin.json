@@ -1,0 +1,7 @@
+{
+  "id": "teams",
+  "name": "Microsoft Teams",
+  "description": "Browser-based Teams integration for messaging",
+  "type": "channel",
+  "entry": "index.ts"
+}

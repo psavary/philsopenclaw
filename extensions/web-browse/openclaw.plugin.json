@@ -1,0 +1,9 @@
+{
+  "id": "web-browse",
+  "channels": [],
+  "configSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {}
+  }
+}

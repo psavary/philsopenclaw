@@ -1,0 +1,17 @@
+{
+  "name": "@openclaw/github-code",
+  "version": "2026.1.30",
+  "description": "OpenClaw GitHub codebase management",
+  "type": "module",
+  "dependencies": {
+    "@octokit/rest": "^20.0.0"
+  },
+  "devDependencies": {
+    "openclaw": "workspace:*"
+  },
+  "openclaw": {
+    "extensions": [
+      "./index.ts"
+    ]
+  }
+}

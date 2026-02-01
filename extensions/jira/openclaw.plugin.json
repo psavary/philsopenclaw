@@ -1,0 +1,7 @@
+{
+  "id": "jira",
+  "name": "Jira",
+  "description": "Browser-based Jira ticket reading",
+  "type": "extension",
+  "entry": "index.ts"
+}

@@ -1,0 +1,13 @@
+{
+  "name": "@openclaw/gmail",
+  "version": "1.0.0",
+  "description": "Gmail integration with multiple accounts and personality learning",
+  "main": "index.ts",
+  "type": "module",
+  "dependencies": {
+    "googleapis": "^126.0.1"
+  },
+  "devDependencies": {
+    "openclaw": "workspace:*"
+  }
+}
