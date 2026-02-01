@@ -1,0 +1,7 @@
+{
+  "id": "gmail",
+  "name": "Gmail",
+  "description": "Gmail channel with multiple accounts and personality agents",
+  "type": "channel",
+  "entry": "index.ts"
+}

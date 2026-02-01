@@ -32,22 +32,36 @@ import {
 } from "openclaw/plugin-sdk";
 
 import { getSlackRuntime } from "./runtime.js";
+import puppeteer from 'puppeteer';
 
 const meta = getChatChannelMeta("slack");
 
-// Select the appropriate Slack token for read/write operations.
-function getTokenForOperation(
-  account: ResolvedSlackAccount,
-  operation: "read" | "write",
-): string | undefined {
-  const userToken = account.config.userToken?.trim() || undefined;
-  const botToken = account.botToken?.trim();
-  const allowUserWrites = account.config.userTokenReadOnly === false;
-  if (operation === "read") {
-    return userToken ?? botToken;
+// Browser-based Slack for low-key use
+async function sendMessageBrowser(account: ResolvedSlackAccount, target: string, message: string) {
+  const userDataDir = `/tmp/slack-${account.id}`; // Persistent session per account
+  const browser = await puppeteer.launch({ headless: true, userDataDir }); // Persist session
+  const page = await browser.newPage();
+  await page.goto('https://slack.com/signin');
+  // Assume config has email, password, workspace
+  const email = (account.config as any).email;
+  const password = (account.config as any).password;
+  const workspace = (account.config as any).workspace;
+  if (!email || !password || !workspace) {
+    throw new Error('Browser mode requires email, password, and workspace in Slack config');
   }
-  if (!allowUserWrites) {
-    return botToken;
+  await page.type('#email', email);
+  await page.type('#password', password);
+  await page.click('#signin_btn');
+  await page.waitForNavigation();
+  // Normalize target: if starts with channel: or user:, strip
+  const channelId = target.replace(/^(channel|user):/, '');
+  // Navigate to channel
+  await page.goto(`https://app.slack.com/client/${workspace}/${channelId}`);
+  await page.waitForSelector('div[data-qa="message_input"]', { timeout: 10000 });
+  await page.type('div[data-qa="message_input"]', message);
+  await page.keyboard.press('Enter');
+  await browser.close();
+}
   }
   return botToken ?? userToken;
 }
@@ -304,18 +318,25 @@ export const slackPlugin: ChannelPlugin<ResolvedSlackAccount> = {
         const mediaUrl = readStringParam(params, "media", { trim: false });
         const threadId = readStringParam(params, "threadId");
         const replyTo = readStringParam(params, "replyTo");
-        return await getSlackRuntime().channel.slack.handleSlackAction(
-          {
-            action: "sendMessage",
-            to,
-            content,
-            mediaUrl: mediaUrl ?? undefined,
-            accountId: accountId ?? undefined,
-            threadTs: threadId ?? replyTo ?? undefined,
-          },
-          cfg,
-          toolContext,
-        );
+        const account = resolveSlackAccount({ cfg, accountId: accountId ?? DEFAULT_ACCOUNT_ID });
+        if ((account.config as any).browserMode) {
+          // Use browser-based sending
+          await sendMessageBrowser(account, to, content);
+          return { success: true };
+        } else {
+          return await getSlackRuntime().channel.slack.handleSlackAction(
+            {
+              action: "sendMessage",
+              to,
+              content,
+              mediaUrl: mediaUrl ?? undefined,
+              accountId: accountId ?? undefined,
+              threadTs: threadId ?? replyTo ?? undefined,
+            },
+            cfg,
+            toolContext,
+          );
+        }
       }
 
       if (action === "react") {

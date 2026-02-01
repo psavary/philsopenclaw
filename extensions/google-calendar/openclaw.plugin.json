@@ -1,0 +1,9 @@
+{
+  "id": "google-calendar",
+  "channels": [],
+  "configSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {}
+  }
+}

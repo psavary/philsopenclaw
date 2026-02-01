@@ -1,0 +1,9 @@
+{
+  "id": "github-code",
+  "channels": [],
+  "configSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {}
+  }
+}

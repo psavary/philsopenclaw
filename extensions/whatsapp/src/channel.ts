@@ -31,10 +31,29 @@ import {
 } from "openclaw/plugin-sdk";
 
 import { getWhatsAppRuntime } from "./runtime.js";
+import puppeteer from 'puppeteer';
 
 const meta = getChatChannelMeta("whatsapp");
 
 const escapeRegExp = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+// Browser-based WhatsApp for low-key use
+async function sendWhatsAppBrowser(account: ResolvedWhatsAppAccount, to: string, message: string) {
+  const userDataDir = `/tmp/whatsapp-${account.id}`; // Persistent session per account
+  const browser = await puppeteer.launch({ headless: false, userDataDir }); // Persist session
+  const page = await browser.newPage();
+  await page.goto('https://web.whatsapp.com/');
+  // Wait for login (assume already logged in or handle QR)
+  await page.waitForSelector('[data-testid="chat-list-search"]', { timeout: 60000 });
+  // Search for contact
+  await page.type('[data-testid="chat-list-search"]', to);
+  await page.waitForSelector('[data-testid="cell-frame-title"]');
+  await page.click('[data-testid="cell-frame-title"]');
+  // Send message
+  await page.type('[data-testid="compose-input"]', message);
+  await page.keyboard.press('Enter');
+  // Don't close browser to keep session
+}
 
 export const whatsappPlugin: ChannelPlugin<ResolvedWhatsAppAccount> = {
   id: "whatsapp",
@@ -257,32 +276,53 @@ export const whatsappPlugin: ChannelPlugin<ResolvedWhatsAppAccount> = {
       if (gate("polls")) {
         actions.add("poll");
       }
+      actions.add("send"); // Add send action
       return Array.from(actions);
     },
-    supportsAction: ({ action }) => action === "react",
+    supportsAction: ({ action }) => action === "react" || action === "send",
     handleAction: async ({ action, params, cfg, accountId }) => {
-      if (action !== "react") {
-        throw new Error(`Action ${action} is not supported for provider ${meta.id}.`);
+      if (action === "react") {
+        const messageId = readStringParam(params, "messageId", {
+          required: true,
+        });
+        const emoji = readStringParam(params, "emoji", { allowEmpty: true });
+        const remove = typeof params.remove === "boolean" ? params.remove : undefined;
+        return await getWhatsAppRuntime().channel.whatsapp.handleWhatsAppAction(
+          {
+            action: "react",
+            chatJid:
+              readStringParam(params, "chatJid") ?? readStringParam(params, "to", { required: true }),
+            messageId,
+            emoji,
+            remove,
+            participant: readStringParam(params, "participant"),
+            accountId: accountId ?? undefined,
+            fromMe: typeof params.fromMe === "boolean" ? params.fromMe : undefined,
+          },
+          cfg,
+        );
       }
-      const messageId = readStringParam(params, "messageId", {
-        required: true,
-      });
-      const emoji = readStringParam(params, "emoji", { allowEmpty: true });
-      const remove = typeof params.remove === "boolean" ? params.remove : undefined;
-      return await getWhatsAppRuntime().channel.whatsapp.handleWhatsAppAction(
-        {
-          action: "react",
-          chatJid:
-            readStringParam(params, "chatJid") ?? readStringParam(params, "to", { required: true }),
-          messageId,
-          emoji,
-          remove,
-          participant: readStringParam(params, "participant"),
-          accountId: accountId ?? undefined,
-          fromMe: typeof params.fromMe === "boolean" ? params.fromMe : undefined,
-        },
-        cfg,
-      );
+      if (action === "send") {
+        const to = readStringParam(params, "to", { required: true });
+        const content = readStringParam(params, "message", { required: true });
+        const account = resolveWhatsAppAccount({ cfg, accountId: accountId || DEFAULT_ACCOUNT_ID });
+        if ((account as any).browserMode) {
+          await sendWhatsAppBrowser(account, to, content);
+          return { success: true };
+        } else {
+          // Use API
+          return await getWhatsAppRuntime().channel.whatsapp.handleWhatsAppAction(
+            {
+              action: "sendMessage",
+              to,
+              content,
+              accountId: accountId ?? undefined,
+            },
+            cfg,
+          );
+        }
+      }
+      throw new Error(`Action ${action} is not supported for provider ${meta.id}.`);
     },
   },
   outbound: {

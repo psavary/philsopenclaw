@@ -1,0 +1,13 @@
+{
+  "name": "@openclaw/jira",
+  "version": "1.0.0",
+  "description": "Jira browser-based ticket reading",
+  "main": "index.ts",
+  "type": "module",
+  "dependencies": {
+    "puppeteer": "^21.0.0"
+  },
+  "devDependencies": {
+    "openclaw": "workspace:*"
+  }
+}

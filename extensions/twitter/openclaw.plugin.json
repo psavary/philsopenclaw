@@ -1,0 +1,9 @@
+{
+  "id": "twitter",
+  "channels": ["twitter"],
+  "configSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {}
+  }
+}

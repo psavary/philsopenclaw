@@ -1,0 +1,12 @@
+{
+  "id": "finance",
+  "channels": [],
+  "configSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+      "alphaVantageKey": { "type": "string" },
+      "coinGeckoKey": { "type": "string" }
+    }
+  }
+}

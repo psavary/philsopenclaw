@@ -1,0 +1,17 @@
+{
+  "name": "@openclaw/finance",
+  "version": "2026.1.30",
+  "description": "OpenClaw finance and crypto strategy integration",
+  "type": "module",
+  "dependencies": {
+    "axios": "^1.6.0"
+  },
+  "devDependencies": {
+    "openclaw": "workspace:*"
+  },
+  "openclaw": {
+    "extensions": [
+      "./index.ts"
+    ]
+  }
+}
